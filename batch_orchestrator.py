@@ -53,10 +53,10 @@ class BatchOrchestrator:
         self.enabled = batch_config.get('enabled', False)
         self.states = batch_config.get('states', [])
         
-        # OpenAI config
-        openai_config = self.config.get('openai', {})
-        self.api_key = openai_config.get('api_key') or os.getenv('OPENAI_API_KEY')
-        self.model = openai_config.get('model', 'gpt-4')
+        # Google AI config
+        google_config = self.config.get('google_ai', {})
+        self.api_key = google_config.get('api_key') or os.getenv('GOOGLE_API_KEY')
+        self.model = google_config.get('model', 'gemini-pro')
         
         # Processing config
         self.target_properties_per_zip = self.config.get('target_properties_per_zip', 5)
@@ -371,7 +371,7 @@ class BatchOrchestrator:
             return
         
         if not self.api_key:
-            logger.error("OpenAI API key not configured (set in config.yaml or OPENAI_API_KEY env var)")
+            logger.error("Google API key not configured (set in config.yaml or GOOGLE_API_KEY env var)")
             return
         
         logger.info("\n" + "=" * 80)
@@ -457,9 +457,9 @@ def main():
     
     # Discovery only mode
     if args.discover_only:
-        logger.info("DISCOVERY MODE: Finding university ZIPs only")
+        logger.info("DISCOVERY MODE: Finding university ZIPs using Google Gemini")
         if not orchestrator.api_key:
-            logger.error("OpenAI API key required")
+            logger.error("Google API key required")
             sys.exit(1)
         discover_all_states(orchestrator.states, orchestrator.api_key, orchestrator.model)
         logger.info("Discovery completed. Results saved to output/state_zip_map.json")

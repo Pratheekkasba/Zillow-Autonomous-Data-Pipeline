@@ -36,10 +36,10 @@ batch_mode:
     - New York
     - Massachusetts
 
-# AI ZIP Discovery (OpenAI GPT-4)
-openai:
-  api_key: ""  # Set your OpenAI API key here or use OPENAI_API_KEY env var
-  model: "gpt-4"
+# AI ZIP Discovery (Google Gemini)
+google_ai:
+  api_key: "AIzaSyDwnifKRBQAzL8W68k9fGMGvy2C7y2hFF0"  # Google API key
+  model: "gemini-pro"
 
 # Target properties per ZIP in batch mode (0 = unlimited)
 target_properties_per_zip: 5

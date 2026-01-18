@@ -1,7 +1,7 @@
 """
 AI ZIP Discovery Engine
 
-This module uses OpenAI GPT-4 to intelligently discover top universities
+This module uses Google Gemini to intelligently discover top universities
 and their ZIP codes for given U.S. states. Results are cached to avoid
 redundant API calls.
 """
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 # Constants
 STATE_ZIP_MAP_FILE = "output/state_zip_map.json"
-DEFAULT_MODEL = "gpt-4"
+DEFAULT_MODEL = "gemini-pro"
 MAX_RETRIES = 3
 RETRY_DELAY = 2  # seconds
 
@@ -29,12 +29,12 @@ class ZIPDiscoveryError(Exception):
 
 def discover_zips_for_state(state_name: str, api_key: str, model: str = DEFAULT_MODEL) -> Dict:
     """
-    Query OpenAI GPT-4 to discover top 5 universities and their ZIP codes for a given state.
+    Query Google Gemini to discover top 5 universities and their ZIP codes for a given state.
     
     Args:
         state_name: U.S. state name (e.g., "North Carolina")
-        api_key: OpenAI API key
-        model: OpenAI model to use (default: gpt-4)
+        api_key: Google API key
+        model: Gemini model to use (default: gemini-pro)
         
     Returns:
         Dict with structure:
@@ -50,15 +50,17 @@ def discover_zips_for_state(state_name: str, api_key: str, model: str = DEFAULT_
         ZIPDiscoveryError: If discovery fails after all retries
     """
     try:
-        from openai import OpenAI
+        import google.generativeai as genai
     except ImportError:
         raise ImportError(
-            "OpenAI library not installed. Please run: pip install openai"
+            "Google Generative AI library not installed. Please run: pip install google-generativeai"
         )
     
-    client = OpenAI(api_key=api_key)
+    # Configure Gemini
+    genai.configure(api_key=api_key)
+    gemini_model = genai.GenerativeModel(model)
     
-    # Construct precise prompt for GPT-4
+    # Construct precise prompt for Gemini
     prompt = f"""Give me the top 5 universities in {state_name} with their primary campus ZIP codes.
 
 Return ONLY a JSON object with this exact structure (no markdown, no code blocks, just pure JSON):
@@ -79,26 +81,19 @@ Requirements:
 
     for attempt in range(1, MAX_RETRIES + 1):
         try:
-            logger.info(f"Querying GPT-4 for {state_name} (attempt {attempt}/{MAX_RETRIES})...")
+            logger.info(f"Querying Google Gemini for {state_name} (attempt {attempt}/{MAX_RETRIES})...")
             
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "You are a helpful assistant that provides accurate geographic and educational institution data in strict JSON format."
-                    },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                temperature=0.3,  # Low temperature for factual consistency
-                max_tokens=500
+            # Generate response with Gemini
+            response = gemini_model.generate_content(
+                prompt,
+                generation_config={
+                    "temperature": 0.3,  # Low temperature for factual consistency
+                    "max_output_tokens": 500,
+                }
             )
             
             # Extract response
-            response_text = response.choices[0].message.content.strip()
+            response_text = response.text.strip()
             
             # Clean response (remove markdown code blocks if present)
             if response_text.startswith("```"):
@@ -332,10 +327,22 @@ if __name__ == "__main__":
     )
     
     # Check for API key
-    api_key = os.getenv("OPENAI_API_KEY")
+    api_key = os.getenv("GOOGLE_API_KEY")
     if not api_key:
-        print("Error: OPENAI_API_KEY environment variable not set")
-        sys.exit(1)
+        print("Error: GOOGLE_API_KEY environment variable not set")
+        print("Alternative: API key is configured in config.yaml")
+        # Try to load from config
+        try:
+            import yaml
+            with open("config.yaml", 'r') as f:
+                config = yaml.safe_load(f)
+                api_key = config.get('google_ai', {}).get('api_key')
+                if api_key:
+                    print("Using API key from config.yaml")
+                else:
+                    sys.exit(1)
+        except:
+            sys.exit(1)
     
     # Test with a single state
     test_state = "North Carolina"
